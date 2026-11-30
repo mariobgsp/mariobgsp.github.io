@@ -493,11 +493,6 @@ body.lock .nav-menu a {
   padding: calc(var(--nav-h) + 72px) 0 clamp(72px, 9vw, 120px);
 }
 
-.hero-compact {
-  min-height: 0;
-  padding: calc(var(--nav-h) + 96px) 0 clamp(72px, 9vw, 120px);
-}
-
 .hero-inner { width: 100%; }
 
 .hero-name {
@@ -685,16 +680,12 @@ html[data-freeze] *::after {
   padding-top: 0;
 }
 
-.blocks > * + * { margin-top: 1.1em; }
-
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: clamp(28px, 5vw, 72px);
   align-items: start;
 }
-
-.span-all { grid-column: 1 / -1; }
 
 /* -------------------------------------------------------------- plates ---
    Flat panels: one opaque fill and a single hairline ring. The hover ring is
@@ -775,8 +766,6 @@ html[data-freeze] *::after {
 .span-12 { grid-column: span 12; }
 .span-7 { grid-column: span 7; }
 .span-5 { grid-column: span 5; }
-.span-8 { grid-column: span 8; }
-.span-6 { grid-column: span 6; }
 
 .card-head {
   display: flex;
@@ -846,15 +835,6 @@ html[data-freeze] *::after {
   overflow-wrap: anywhere;
 }
 
-.block-label {
-  margin: 22px 0 10px;
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
 .card-tools {
   display: flex;
   flex-wrap: wrap;
@@ -869,46 +849,6 @@ html[data-freeze] *::after {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.tag {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  padding: 6px 12px;
-  border-radius: var(--r-pill);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  color: var(--ink-2);
-}
-
-.deliverables {
-  display: grid;
-  gap: 14px;
-  counter-reset: item;
-}
-
-.deliverables li {
-  position: relative;
-  padding-left: 26px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-}
-
-.deliverables li::before {
-  counter-increment: item;
-  content: counter(item, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 0.25em;
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-  opacity: 0.75;
 }
 
 .stat-row {
@@ -937,14 +877,6 @@ html[data-freeze] *::after {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
-}
-
-.cmd-wrap {
-  margin: 26px 0;
-  border-radius: var(--r-lg);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-rest);
-  overflow: hidden;
 }
 
 .cmd {
@@ -1213,7 +1145,7 @@ html[data-freeze] *::after {
 
 @media (max-width: 1080px) {
   .card { grid-column: span 6; }
-  .card.span-7, .card.span-5, .card.span-8 { grid-column: span 6; }
+  .card.span-7, .card.span-5 { grid-column: span 6; }
 }
 
 @media (max-width: 960px) {
@@ -1229,8 +1161,7 @@ html[data-freeze] *::after {
   .nav-hamburger { display: block; }
   .card,
   .card.span-7,
-  .card.span-5,
-  .card.span-8 { grid-column: span 12; }
+  .card.span-5 { grid-column: span 12; }
 }
 
 @media (max-width: 560px) {
@@ -1345,8 +1276,7 @@ html[data-freeze] *::after {
      printed page is the empty half of a 100dvh hero. */
   :root { --pad-section: 22px; }
 
-  .hero,
-  .hero-compact {
+  .hero {
     min-height: 0;
     padding: 20px 0;
   }
@@ -1411,25 +1341,6 @@ html[data-freeze] *::after {
    buttons. Additive: no existing selector is modified. */
 
 .widget { margin-top: 18px; }
-.widget-intro { margin-top: 0; }
-.widget-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
-.widget-toggle {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-  background: transparent;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-pill);
-  padding: 8px 16px;
-  cursor: pointer;
-  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
-}
-.widget-toggle:hover { color: var(--ink); border-color: var(--line-strong); }
-.widget-toggle.is-active { color: var(--bg); background: var(--ink); border-color: var(--ink); }
-
-.flow-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .flow-step {
   border: 1px solid var(--line-soft);
   border-radius: var(--r-md);
@@ -1449,19 +1360,13 @@ html[data-freeze] *::after {
   padding: 14px 16px;
   cursor: pointer;
 }
-.flow-step-title { color: var(--ink); font-weight: 500; }
-.flow-step-what { color: var(--ink-note); font-size: 0.9rem; }
 .flow-step-btn[aria-expanded="true"] { border-bottom: 1px solid var(--line-soft); }
 .flow-detail { padding: 12px 16px 16px; color: var(--ink-2); font-size: 0.92rem; }
 .flow-detail p { margin: 0; }
 
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
 .checklist-step { border-left: 2px solid var(--line-soft); padding-left: 16px; transition: border-color var(--dur) var(--ease); }
-.checklist-head { display: flex; align-items: baseline; gap: 10px; cursor: pointer; }
-.checklist-title { color: var(--ink); font-weight: 500; }
-.checklist-body { color: var(--ink-2); margin: 6px 0 10px; }
 .checklist-step.is-done { border-left-color: var(--success); }
-.checklist-step.is-done .checklist-title { color: var(--ink-2); text-decoration: line-through; }
 
 .faq-item { border-top: 1px solid var(--line-soft); }
 .faq-item:last-child { border-bottom: 1px solid var(--line-soft); }
@@ -1478,8 +1383,6 @@ html[data-freeze] *::after {
   padding: 16px 0;
   cursor: pointer;
 }
-.faq-mark { color: var(--accent); font-family: var(--mono); transition: transform var(--dur) var(--ease); }
-.faq-item.is-open .faq-mark { transform: rotate(45deg); }
 .faq-a { padding: 0 0 18px; color: var(--ink-2); }
 .faq-a p { margin: 0; }
 
@@ -1502,7 +1405,7 @@ html[data-freeze] *::after {
 .copy-cmd.copied { color: var(--success); border-color: var(--success); }
 
 @media (prefers-reduced-motion: reduce) {
-  .widget-toggle, .flow-step, .copy-cmd, .faq-mark, .checklist-step { transition: none !important; }
+  .flow-step, .copy-cmd, .checklist-step { transition: none !important; }
 }
 
 /* ---------------------------------------------------------- press feedback ---
@@ -1510,11 +1413,9 @@ html[data-freeze] *::after {
    composes with the transform composition rule instead of overwriting it. */
 
 .btn:active,
-.widget-toggle:active,
 .copy-cmd:active,
 .faq-q:active,
 .flow-step-btn:active,
-.checklist-head:active,
 .nav-links a:active,
 .nav-hamburger:active,
 .sec-rail__tick:active { scale: 0.97; }
