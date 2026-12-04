@@ -127,7 +127,7 @@ checkout or a failed check leaves the tree byte-identical.
 `articles-sync` runs hourly (plus `workflow_dispatch`, plus an optional
 `repository_dispatch`), regenerates, asserts `--check` as a fixed point, and
 commits to `develop` **only** when the bytes moved. It then fast-forwards `main`
-from `develop` — never a force, never a branch — and asks Pages to build:
+from `develop` — never a force, never a branch — and deploys:
 
 ```text
 POST /repos/{owner}/{repo}/pages/builds
@@ -135,13 +135,23 @@ POST /repos/{owner}/{repo}/pages/builds
 
 That call is the one non-obvious line. A push made with `GITHUB_TOKEN` does not
 trigger other workflow runs and does not reliably trigger the Pages branch build, so
-waiting for the push to be noticed would mean a green workflow over a frozen site.
-The endpoint is documented as having "the same effect as pushing a commit to your
-default branch". It is gated on the push having actually moved `main`.
+waiting on the push alone would mean a green workflow over a frozen site. The
+endpoint is documented as having "the same effect as pushing a commit to your
+default branch" — but a queued build is not a deploy, and a POST sent while a build
+is already running leaves that one to fail as a duplicate. So the step does all
+three: it waits a few seconds for the push's own build to appear, POSTs only if
+nothing appeared, then polls the builds for the commit it pushed until one reports
+`built`. Only a `built` for that commit is treated as published.
 
 Because the bot only ever fast-forwards, `main` stays an ancestor-or-equal of
 `develop`, the owner's documented `git merge --ff-only develop` remains valid, and
-the default-branch copy of the workflow keeps itself current.
+the default-branch copy of the workflow keeps itself current. A pull-request merge
+on GitHub can still leave a commit on `main` that `develop` never saw — a merge
+commit whose content `develop` already has — and that inverts the relation: `main`
+can no longer be fast-forwarded, and every `--ff-only` sync fails with both trees
+identical. The bot repairs that by merging `main` back into `develop` before
+pushing, which makes `develop` the descendant and both pushes fast-forwards again.
+No force, no content change.
 
 ## Rendering: the feasibility verdict
 
@@ -240,8 +250,11 @@ little over the generic fallback until articles are actually shared.
   endpoint is unavailable. Lost because it needs a one-time settings flip that no
   workflow can perform, makes `main` non-serving, and adds a recurring hand-sync of
   the workflow file to the default branch.
-- **Bot commits straight to `main`.** Breaks the owner's `--ff-only` sync: once `main`
-  holds commits `develop` does not, `git merge --ff-only develop` fails.
+- **Bot commits straight to `main`.** Kept out: `main` would stop being the record
+  of what shipped and `develop` would stop being the integration point, so generated
+  bytes could land on top of code nobody had run. The mechanical objection — a
+  `main` holding commits `develop` does not breaks `--ff-only` — is real but no
+  longer decisive, since the bot now repairs exactly that state.
 - **A committed manifest or submodule pinning the article set.** The hand list, moved
   one file over.
 - **Keep the hand-rolled renderer and detect leftovers.** The detector only finds
@@ -264,10 +277,12 @@ little over the generic fallback until articles are actually shared.
   site and visible in the article's own metadata table elsewhere. Deleting the five
   rows is a five-line revert that yields a deterministic alphabetical order — the
   fallback is exercised on every run.
-- **`pages: write` is not yet proven sufficient** for `POST /pages/builds` on this
-  repository, and `gh` is unauthenticated here so neither that nor branch protection
-  on `main` could be checked. The first run settles both: the step fails loudly rather
-  than silently, and the mechanical fix is `pages: write` on the job or a PAT.
+- **`pages: write` was not proven sufficient** for `POST /pages/builds` when this
+  was written. The repository side is now confirmed: Pages is branch-deployed (legacy)
+  from `main`, the POST queues a build, and a build takes about 45 seconds. What no
+  live run has exercised is the *job token* doing that POST, because the publish path
+  only runs when the articles repo moves. The step fails loudly rather than silently;
+  the mechanical fix is a PAT if `pages: write` turns out to be short.
 - **The workflow does nothing until it reaches `main` once**, because `schedule` and
   `repository_dispatch` only run the default branch's copy. After that the
   fast-forward keeps it current.
