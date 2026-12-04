@@ -39,8 +39,10 @@
 #     fast-forwarded main, main's copy stays current by itself.
 #   * A push made with GITHUB_TOKEN does not trigger other workflow runs, and
 #     does not reliably trigger the Pages branch build either. The deploy step
-#     below is therefore explicit: it asks Pages to build from main, rather
-#     than waiting for the push to be noticed.
+#     below gives the push a few seconds to be noticed, asks for a build only if
+#     nothing appeared, and then waits for the build of that commit to report
+#     `built`. A queued build is not a deploy, and asking for one on top of a
+#     build already running is how a green run ends up over a stale page.
 #
 # If the repository is quiet for 60 days GitHub disables the schedule; any
 # commit, or one manual run from the Actions tab, turns it back on.
@@ -201,14 +203,64 @@ jobs:
           echo "pushed main $(git rev-parse --short HEAD)"
           echo "pushed_main=true" >> "$GITHUB_OUTPUT"
 
-      - name: Ask Pages to build from main
+      - name: Deploy main to Pages
         if: steps.publish.outputs.pushed_main == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The documented equivalent of "pushing a commit to the default
-          # branch". If Pages is not branch-deployed this fails loudly, rather
-          # than leaving a green run over a frozen site.
-          gh api --method POST \
-            "repos/${GITHUB_REPOSITORY}/pages/builds" --silent
-          echo "requested a Pages build from main"
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          repo="$GITHUB_REPOSITORY"
+
+          # Pages state for this commit: built, pending (queued or building),
+          # errored, or none. Read every build for the commit, because a repeated
+          # request leaves more than one behind.
+          build_state() {
+            gh api "repos/$repo/pages/builds?per_page=10" |
+              jq -r --arg sha "$sha" '
+                [.[] | select(.commit == $sha) | .status] as $s
+                | if ($s | index("built")) then "built"
+                  elif ($s | map(select(. == "queued" or . == "building")) | length) > 0 then "pending"
+                  elif ($s | length) > 0 then "errored"
+                  else "none" end'
+          }
+
+          # A push to the default branch usually triggers a Pages build on its
+          # own. A build forced with the workflow token is not always noticed, so
+          # give the push a few seconds and only ask for one if nothing appeared.
+          # Asking anyway is what leaves an already-running build to fail as a
+          # duplicate.
+          state=""
+          for _ in $(seq 1 6); do
+            state=$(build_state)
+            if [[ "$state" != "none" ]]; then break; fi
+            sleep 5
+          done
+          if [[ "$state" == "none" ]]; then
+            # The documented equivalent of "pushing a commit to the default
+            # branch". If Pages is not branch-deployed this is where it shows.
+            gh api --method POST "repos/$repo/pages/builds" --silent
+            echo "requested a Pages build from main"
+          else
+            echo "Pages is already on $sha ($state)"
+          fi
+
+          # A queued build proves nothing. The deploy is real only when the build
+          # for this commit says so, so wait for it instead of reporting green
+          # over a frozen site.
+          for _ in $(seq 1 36); do
+            state=$(build_state)
+            case "$state" in
+              built)
+                echo "Pages built $sha"
+                exit 0
+                ;;
+              errored)
+                echo "::error::Pages failed to build $sha."
+                exit 1
+                ;;
+            esac
+            sleep 5
+          done
+          echo "::error::Pages never finished building $sha (last state: $state)."
+          exit 1
