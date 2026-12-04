@@ -15,6 +15,11 @@
   runs the sync command above rather than an equivalent of its own — so a fast-forward
   carries pending `develop` commits too, and an article push publishes them. The manual
   command stays how the owner publishes on their own schedule.
+  - One repair it makes on its own: merging a pull request on GitHub leaves a merge commit
+    on `main` whose content `develop` already has, which makes `main` a superset of
+    `develop` and leaves `git merge --ff-only develop` impossible. The bot merges `main`
+    back into `develop` before pushing, so both pushes are fast-forwards again — nothing is
+    forced and no file changes, but the next run is the one that publishes.
 - Delete any branch that is neither `main` nor `develop`, local and remote, when you find one.
 
 ## Commits
